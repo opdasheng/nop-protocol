@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOP AI · Command Center (NOP-0x00)</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #171e2c;
+      --border: #232c3d;
+      --text: #e6ebf5;
+      --muted: #8b97ad;
+      --gold: #e2b45a;
+      --gold-dim: rgba(226, 180, 90, 0.14);
+      --teal: #2ec4b6;
+      --teal-dim: rgba(46, 196, 182, 0.14);
+      --red: #e5534b;
+      --red-dim: rgba(229, 83, 75, 0.14);
+      --blue: #5aa9e6;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 1px solid var(--gold);
+      background: var(--gold-dim);
+      color: var(--gold);
+      display: grid; place-items: center;
+      font-weight: 700; font-family: var(--mono); letter-spacing: 0.5px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.3px; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; }
+    .status-strip { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px; color: var(--muted);
+      font-family: var(--mono);
+    }
+    .pill.ok { border-color: rgba(46, 196, 182, 0.45); color: var(--teal); background: var(--teal-dim); }
+    .pill.gold { border-color: rgba(226, 180, 90, 0.45); color: var(--gold); background: var(--gold-dim); }
+    .pill a { color: inherit; text-decoration: none; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 20px 0 18px;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .metric .label { color: var(--muted); font-size: 12px; }
+    .metric .val { font-size: 22px; font-weight: 650; font-family: var(--mono); margin-top: 4px; }
+    .metric .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .tabs {
+      display: flex; gap: 6px; border-bottom: 1px solid var(--border);
+      margin-bottom: 18px; overflow-x: auto;
+    }
+    .tab {
+      background: transparent; border: none; color: var(--muted);
+      padding: 10px 16px; cursor: pointer; font-size: 14px; font-weight: 500;
+      border-bottom: 2px solid transparent; white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    .panel { display: none; padding-bottom: 48px; }
+    .panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
+    @media (max-width: 880px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px; font-size: 15px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .card p.hint { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 9px 11px; font-family: var(--sans); font-size: 13.5px;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .row, .row-3 { grid-template-columns: 1fr; } }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12.5px;
+      transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold); }
+    .btn.primary {
+      background: var(--gold); color: #0b0e14; border-color: var(--gold);
+      font-weight: 650; padding: 10px 18px; font-size: 13.5px;
+    }
+    .btn.primary:hover { filter: brightness(1.06); color: #0b0e14; }
+    .btn.danger { border-color: rgba(229, 83, 75, 0.5); color: var(--red); }
+    .btn.small { padding: 4px 9px; font-size: 11.5px; }
+
+    .checks { display: flex; gap: 16px; margin: 12px 0; flex-wrap: wrap; }
+    .checks label { display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: var(--text); }
+
+    .stage {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .stage-title {
+      font-size: 12px; color: var(--muted); font-family: var(--mono);
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-family: var(--mono); font-weight: 600;
+    }
+    .badge.settled { background: var(--teal-dim); color: var(--teal); border: 1px solid rgba(46,196,182,0.4); }
+    .badge.refunded { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(226,180,90,0.4); }
+    .badge.blocked { background: var(--red-dim); color: var(--red); border: 1px solid rgba(229,83,75,0.4); }
+    .badge.proto { background: rgba(90,169,230,0.12); color: var(--blue); border: 1px solid rgba(90,169,230,0.35); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    td.mono { font-family: var(--mono); font-size: 12px; }
+
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12px;
+      color: #c5d1e8; max-height: 300px;
+    }
+    .mem-item {
+      border: 1px solid var(--border); background: var(--bg); border-radius: 8px;
+      padding: 11px 13px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .mem-meta { font-size: 11.5px; color: var(--muted); font-family: var(--mono); margin-top: 4px; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: var(--surface-2);
+      border: 1px solid var(--gold); color: var(--text); padding: 10px 14px;
+      border-radius: 8px; font-size: 13px; display: none; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <div class="logo">NOP</div>
+        <div>
+          <h1>NOP AI Command Center <span style="color:var(--gold);font-family:var(--mono);font-size:12px;">V0.2 · NOP-0x00</span></h1>
+          <small>丸霹斯（香港）科技有限公司 · 中立意图路由 + 真我记忆芯片 + AP2 风控 + x402 托管清算</small>
+        </div>
+      </div>
+      <div class="status-strip">
+        <span class="pill ok" id="pill-status">STATUS: AWAKEN</span>
+        <span class="pill" id="pill-providers">LIVE APIs: 检查中...</span>
+        <span class="pill gold"><a href="/.well-known/agent.json" target="_blank">A2A 名片 /.well-known/agent.json ↗</a></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="metrics">
+      <div class="metric">
+        <div class="label">调用主账户余额 (agent_qisheng_01)</div>
+        <div class="val" id="m-caller-bal">--</div>
+        <div class="sub">SQLite ACID 实账防双花</div>
+      </div>
+      <div class="metric">
+        <div class="label">NOP 协议金库累计 (1% 清算费)</div>
+        <div class="val" style="color:var(--gold);" id="m-treasury">--</div>
+        <div class="sub">仅质检通过 SETTLED 时收税</div>
+      </div>
+      <div class="metric">
+        <div class="label">已接入 A2A / MCP / LLM 节点</div>
+        <div class="val" id="m-nodes">--</div>
+        <div class="sub">按实测 NOP-Score 自动升降权</div>
+      </div>
+      <div class="metric">
+        <div class="label">真我记忆芯片 (ZHENWO)</div>
+        <div class="val" style="color:var(--teal);" id="m-mems">--</div>
+        <div class="sub">跨模型自动注入 · 支持 .nopmem 导出</div>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" onclick="switchTab('voyage', this)">1. 意图发航台 (Voyage)</button>
+      <button class="tab" onclick="switchTab('nodes', this)">2. 节点海图 (A2A / MCP)</button>
+      <button class="tab" onclick="switchTab('memory', this)">3. 真我记忆芯片 (ZHENWO)</button>
+      <button class="tab" onclick="switchTab('ledger', this)">4. 实账金库与审计日志</button>
+    </nav>
+
+    <!-- TAB 1: VOYAGE -->
+    <section id="tab-voyage" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>发射意图帧 (Intelligent Value Frame)</h2>
+          <p class="hint">一键测试核心护城河：不写死单一模型，自动封装意图、校验 AP2 预算授权、路由最优节点、先锁托管验货再放款。</p>
+          <div class="presets">
+            <button class="btn" onclick="applyPreset('commerce')">场景1: 跨境采购 (UCP)</button>
+            <button class="btn" onclick="applyPreset('content')">场景2: TikTok 钩子 (MCP)</button>
+            <button class="btn" onclick="applyPreset('refund')">场景3: 低质节点自动退款</button>
+            <button class="btn" onclick="applyPreset('blocked')">场景4: AP2 超支当场拦截</button>
+          </div>
+          <label>自然语言需求 (Raw Intent)</label>
+          <textarea id="v-input">帮我采购 500 美元以内的义乌智能穿戴爆款样品并走 UCP 比价下单</textarea>
+
+          <div class="row-3">
+            <div>
+              <label>附带托管预算 (NC)</label>
+              <input type="number" id="v-value" step="0.001" value="0.02" />
+            </div>
+            <div>
+              <label>AP2 人类授权上限 (NC)</label>
+              <input type="number" id="v-mandate" step="0.01" value="0.05" />
+            </div>
+            <div>
+              <label>支付轨道 (Rail)</label>
+              <select id="v-rail">
+                <option value="nop-credit">nop-credit (托管实账)</option>
+                <option value="x402">x402 (HTTP 402 稳定币)</option>
+                <option value="mpp">mpp (法币/会话结算)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label>路由策略</label>
+              <select id="v-node">
+                <option value="">自动路由 (NOP-DNS 最优 NOP-Score)</option>
+              </select>
+            </div>
+            <div>
+              <label>最低验收质量分 (低于自动退款)</label>
+              <input type="number" id="v-min-acc" step="0.05" min="0.1" max="0.99" value="0.85" />
+            </div>
+          </div>
+
+          <div class="checks">
+            <label><input type="checkbox" id="v-use-mem" checked /> 自动注入「真我记忆芯片」上下文</label>
+            <label><input type="checkbox" id="v-rem-out" checked /> 成功后写入持续学习记忆</label>
+          </div>
+
+          <button class="btn primary" onclick="launchVoyage()">发射意图帧 · 执行全链路结算</button>
+        </div>
+
+        <div class="card">
+          <h2>实时协议裁决看板 <span id="v-verdict-badge"></span></h2>
+          <div id="v-output">
+            <p class="hint">点击左侧任意预设场景或输入自己的任务，点击「发射意图帧」即可看到完整 4 步实跑结果。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NODES -->
+    <section id="tab-nodes" class="panel">
+      <div class="card">
+        <h2>全网已注册节点 (A2A / MCP / Live LLM) <button class="btn small" onclick="refreshAll()">刷新评分</button></h2>
+        <p class="hint">节点端点支持：<code>local://...</code>（内置参考节点）、<code>openai://gpt-4o-mini</code>（配 .env 即可调用真实模型或中转站）、<code>anthropic://...</code>、<code>gemini://...</code> 或任意外部 <code>https://...</code> A2A 节点。</p>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>节点 ID / 名称</th>
+                <th>协议</th>
+                <th>能力标签</th>
+                <th>单次报价</th>
+                <th>实测准确度</th>
+                <th>稳定性</th>
+                <th>平均延迟</th>
+              </tr>
+            </thead>
+            <tbody id="nodes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>接入新外部节点 (Register A2A / MCP / LLM Node)</h2>
+        <div class="row-3">
+          <div>
+            <label>节点 ID</label>
+            <input type="text" id="n-id" placeholder="如 node_my_deepseek" />
+          </div>
+          <div>
+            <label>显示名称</label>
+            <input type="text" id="n-name" placeholder="如 DeepSeek 推理节点" />
+          </div>
+          <div>
+            <label>协议类型</label>
+            <select id="n-proto">
+              <option value="a2a/1.0">a2a/1.0</option>
+              <option value="mcp/1.0">mcp/1.0</option>
+              <option value="openai-compat/v1">openai-compat/v1</option>
+              <option value="anthropic/messages">anthropic/messages</option>
+              <option value="gemini/v1beta">gemini/v1beta</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label>端点地址 (Endpoint)</label>
+            <input type="text" id="n-endpoint" placeholder="openai://gpt-4o-mini 或 https://..." />
+          </div>
+          <div>
+            <label>能力标签 (逗号分隔)</label>
+            <input type="text" id="n-caps" value="reasoning,code,content,general" />
+          </div>
+          <div>
+            <label>单次报价 (NC)</label>
+            <input type="number" id="n-cost" step="0.001" value="0.005" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn primary" onclick="registerNode()">注册并写入 SQLite 节点海图</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MEMORY CHIP -->
+    <section id="tab-memory" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            真我记忆芯片 (Portable Memory Chip)
+            <span style="display:flex;gap:6px;">
+              <button class="btn small" onclick="exportChip()">导出 .nopmem.json</button>
+              <button class="btn small" onclick="document.getElementById('chip-file').click()">导入芯片</button>
+              <input type="file" id="chip-file" accept=".json" style="display:none" onchange="importChip(event)" />
+            </span>
+          </h2>
+          <p class="hint">记忆属于你本人，不属于任何单一 AI 大厂。无论 NOP 把任务路由给 OpenAI、Claude、Gemini 还是本地 MCP 节点，这些记忆都会自动随帧注入。</p>
+          <div id="mem-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>写入新记忆 (Continual Learning)</h2>
+          <label>分类</label>
+          <select id="m-cat">
+            <option value="preference">preference (个人偏好)</option>
+            <option value="strategy">strategy (商业战略)</option>
+            <option value="domain">domain (行业经验)</option>
+            <option value="covenant">covenant (合作铁律)</option>
+            <option value="identity">identity (身份档案)</option>
+          </select>
+          <label>记忆内容（严禁存入密码或助记词）</label>
+          <textarea id="m-content" placeholder="例如：出海内容优先做 2 秒强反差开场，面向北美和沙特市场"></textarea>
+          <div class="row">
+            <div>
+              <label>关键词标签 (逗号分隔)</label>
+              <input type="text" id="m-tags" placeholder="tiktok, saudi, hook" />
+            </div>
+            <div>
+              <label>重要度 (0.1 - 1.0)</label>
+              <input type="number" id="m-imp" step="0.05" min="0.1" max="1.0" value="0.9" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn primary" onclick="addMemory()">刻入记忆芯片</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LEDGER & TRACES -->
+    <section id="tab-ledger" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>SQLite ACID 实账账户 <button class="btn small" onclick="topUpCaller()">+ 充值 1.0 NC (测试)</button></h2>
+          <table>
+            <thead><tr><th>账户 ID</th><th>余额</th><th>币种</th></tr></thead>
+            <tbody id="accounts-tbody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Day-1 结构化审计日志 (JSONL Tracing)</h2>
+          <pre id="traces-pre">加载中...</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>最近清算回执 (Escrow Clearing Receipts)</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>状态</th>
+                <th>帧 ID</th>
+                <th>调用方 → 执行节点</th>
+                <th>总额</th>
+                <th>NOP 1% 费</th>
+                <th>节点实收</th>
+                <th>轨道</th>
+                <th>Proof Hash</th>
+              </tr>
+            </thead>
+            <tbody id="receipts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CALLER_ID = "agent_qisheng_01";
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + name).classList.add("active");
+      refreshAll();
+    }
+
+    function applyPreset(kind) {
+      const inp = document.getElementById("v-input");
+      const val = document.getElementById("v-value");
+      const mnd = document.getElementById("v-mandate");
+      const rail = document.getElementById("v-rail");
+      const node = document.getElementById("v-node");
+      const acc = document.getElementById("v-min-acc");
+
+      if (kind === "commerce") {
+        inp.value = "帮我采购 500 美元以内的义乌智能穿戴爆款样品并走 UCP 比价下单";
+        val.value = "0.02"; mnd.value = "0.05"; rail.value = "nop-credit"; node.value = ""; acc.value = "0.85";
+      } else if (kind === "content") {
+        inp.value = "给这条 TikTok 跨境带货视频生成 5 个 2 秒停滑爆款 Hook 脚本";
+        val.value = "0.01"; mnd.value = "0.05"; rail.value = "x402"; node.value = ""; acc.value = "0.85";
+      } else if (kind === "refund") {
+        inp.value = "帮我快速写一段通用产品介绍文案（测试劣质节点自动退款保护）";
+        val.value = "0.005"; mnd.value = "0.05"; rail.value = "nop-credit"; node.value = "node_flaky_cheap"; acc.value = "0.85";
+      } else if (kind === "blocked") {
+        inp.value = "帮我紧急采购一台高价算力服务器集群";
+        val.value = "0.25"; mnd.value = "0.05"; rail.value = "nop-credit"; node.value = ""; acc.value = "0.85";
+      }
+      toast("已载入预设场景，点击下方「发射意图帧」即可实跑");
+    }
+
+    async function api(path, opts) {
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function launchVoyage() {
+      const raw_input = document.getElementById("v-input").value.trim();
+      const value_attached = parseFloat(document.getElementById("v-value").value);
+      const mandate_max_amount = parseFloat(document.getElementById("v-mandate").value);
+      const payment_rail = document.getElementById("v-rail").value;
+      const preferred_agent_id = document.getElementById("v-node").value;
+      const min_accuracy = parseFloat(document.getElementById("v-min-acc").value);
+      const use_memory = document.getElementById("v-use-mem").checked;
+      const remember_outcome = document.getElementById("v-rem-out").checked;
+
+      if (!raw_input) { toast("请输入任务意图"); return; }
+
+      const out = document.getElementById("v-output");
+      const badge = document.getElementById("v-verdict-badge");
+      out.innerHTML = '<p class="hint">正在执行：封装意图 -> 校验 AP2 授权 -> 锁定托管 -> 节点交付 -> 质检清算...</p>';
+
+      const res = await api("/v1/voyage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          raw_input,
+          source_agent_id: CALLER_ID,
+          value_attached,
+          mandate_max_amount,
+          payment_rail,
+          preferred_agent_id: preferred_agent_id || null,
+          constraints: { max_cost: Math.max(value_attached, 0.05), min_accuracy, max_latency_ms: 3000 },
+          use_memory,
+          remember_outcome
+        })
+      });
+
+      if (!res.ok) {
+        badge.innerHTML = '<span class="badge blocked">HTTP ' + res.status + ' · ' + escapeHtml(res.data.code || "BLOCKED") + '</span>';
+        out.innerHTML =
+          '<div class="stage" style="border-color:rgba(229,83,75,0.5);">' +
+          '<div class="stage-title"><span>风控拦截 / 协议拒绝</span><span>未扣款 · 零资金损失</span></div>' +
+          '<div style="color:var(--red);font-weight:600;">' + escapeHtml(res.data.error || JSON.stringify(res.data)) + '</div>' +
+          '</div>';
+        refreshAll();
+        return;
+      }
+
+      const f = res.data.frame;
+      const r = res.data.routing;
+      const rec = f.settlement_receipt;
+      const proof = f.execution_proof;
+      const mems = (f.data_payload && f.data_payload.recalled_memories) || [];
+      const isSettled = rec.status === "SETTLED";
+
+      badge.innerHTML = isSettled
+        ? '<span class="badge settled">SETTLED · 验货放款</span>'
+        : '<span class="badge refunded">REFUNDED · 自动全额退款</span>';
+
+      out.innerHTML =
+        '<div class="stage">' +
+          '<div class="stage-title"><span>1. NOP-IR 意图提纯 + 记忆芯片注入</span><span>' + escapeHtml(f.header.frame_id) + '</span></div>' +
+          '<div>动作: <code>' + escapeHtml(f.task_instruction.action) + '</code> · 场景: <code>' + escapeHtml(f.task_instruction.context) + '</code> · 注入记忆: <b>' + mems.length + ' 条</b></div>' +
+        '</div>' +
+        '<div class="stage">' +
+          '<div class="stage-title"><span>2. NOP-DNS 动态路由</span><span class="badge proto">' + escapeHtml(r.protocol) + '</span></div>' +
+          '<div>命中节点: <b>' + escapeHtml(r.selected_agent_name) + '</b> (<code>' + escapeHtml(r.selected_agent_id) + '</code>) · NOP-Score: <b style="color:var(--gold);">' + r.nop_score + '</b> · 报价: ' + r.unit_cost + ' NC</div>' +
+        '</div>' +
+        '<div class="stage">' +
+          '<div class="stage-title"><span>3. 节点交付与确定性质检</span><span>质量分 ' + proof.quality_score + ' · ' + proof.latency_ms + 'ms</span></div>' +
+          '<div>' + escapeHtml(proof.output_summary) + '</div>' +
+        '</div>' +
+        '<div class="stage" style="border-color:' + (isSettled ? 'rgba(46,196,182,0.5)' : 'rgba(226,180,90,0.5)') + ';">' +
+          '<div class="stage-title"><span>4. 原子托管清算裁决 (' + escapeHtml(rec.payment_rail) + ')</span><span>' + escapeHtml(rec.receipt_id) + '</span></div>' +
+          '<div>' +
+            (isSettled
+              ? '放款成功：托管 <b>' + rec.gross_amount + ' NC</b> → 节点实收 <b>' + rec.net_to_target + ' NC</b> + NOP 金库 1% 协议费 <b style="color:var(--gold);">' + rec.protocol_fee + ' NC</b>'
+              : '质量未达标（verified=' + proof.verified + ', score=' + proof.quality_score + '）：<b>托管 ' + rec.gross_amount + ' NC 已 100% 退回调用方，该节点信誉已自动降权！</b>') +
+          '</div>' +
+        '</div>' +
+        '<details><summary style="cursor:pointer;color:var(--muted);font-size:12px;">查看完整 Intelligent Value Frame JSON</summary><pre>' +
+        escapeHtml(JSON.stringify(res.data, null, 2)) + '</pre></details>';
+
+      refreshAll();
+    }
+
+    async function registerNode() {
+      const payload = {
+        agent_id: document.getElementById("n-id").value.trim(),
+        name: document.getElementById("n-name").value.trim(),
+        protocol: document.getElementById("n-proto").value,
+        endpoint: document.getElementById("n-endpoint").value.trim(),
+        capabilities: document.getElementById("n-caps").value.split(",").map(s => s.trim()).filter(Boolean),
+        unit_cost: parseFloat(document.getElementById("n-cost").value)
+      };
+      if (!payload.agent_id || !payload.name || !payload.endpoint) {
+        toast("请填写节点 ID、名称与端点地址"); return;
+      }
+      const res = await api("/v1/agents/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        toast("节点已注册进 NOP 海图: " + payload.agent_id);
+        document.getElementById("n-id").value = "";
+        document.getElementById("n-name").value = "";
+        document.getElementById("n-endpoint").value = "";
+        refreshAll();
+      } else {
+        toast("注册失败: " + (res.data.error || res.status));
+      }
+    }
+
+    async function addMemory() {
+      const content = document.getElementById("m-content").value.trim();
+      if (!content) { toast("请输入记忆内容"); return; }
+      const res = await api("/v1/memory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          owner_id: CALLER_ID,
+          category: document.getElementById("m-cat").value,
+          content,
+          tags: document.getElementById("m-tags").value.split(",").map(s => s.trim()).filter(Boolean),
+          importance: parseFloat(document.getElementById("m-imp").value)
+        })
+      });
+      if (res.ok) {
+        document.getElementById("m-content").value = "";
+        document.getElementById("m-tags").value = "";
+        toast("已刻入真我记忆芯片");
+        refreshAll();
+      }
+    }
+
+    async function deleteMemory(id) {
+      await api("/v1/memory/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memory_id: id })
+      });
+      toast("已删除记忆 " + id);
+      refreshAll();
+    }
+
+    async function exportChip() {
+      const res = await api("/v1/memory/export?owner_id=" + encodeURIComponent(CALLER_ID));
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "zhenwo_memory_chip.nopmem.json";
+      a.click();
+      toast("已导出便携记忆芯片 zhenwo_memory_chip.nopmem.json");
+    }
+
+    async function importChip(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const chip = JSON.parse(text);
+      const res = await api("/v1/memory/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chip, target_owner_id: CALLER_ID })
+      });
+      if (res.ok) {
+        toast("成功导入 " + res.data.imported + " 条记忆到真我芯片");
+        refreshAll();
+      } else {
+        toast("导入失败: " + (res.data.error || "格式不兼容"));
+      }
+      ev.target.value = "";
+    }
+
+    async function topUpCaller() {
+      await api("/v1/accounts/deposit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account_id: CALLER_ID, amount: 1.0 })
+      });
+      toast("已向 " + CALLER_ID + " 充值 +1.0 NC");
+      refreshAll();
+    }
+
+    async function refreshAll() {
+      const [st, ag, mem, led, tr] = await Promise.all([
+        api("/v1/status"),
+        api("/v1/agents"),
+        api("/v1/memory?owner_id=" + encodeURIComponent(CALLER_ID)),
+        api("/v1/ledger"),
+        api("/v1/traces")
+      ]);
+
+      if (st.ok) {
+        document.getElementById("m-caller-bal").textContent = Number(st.data.default_caller_balance).toFixed(6) + " NC";
+        document.getElementById("m-treasury").textContent = Number(st.data.treasury_balance).toFixed(6) + " NC";
+        document.getElementById("m-nodes").textContent = st.data.registered_nodes;
+        document.getElementById("m-mems").textContent = st.data.founder_memory_count;
+
+        const lp = st.data.live_providers || {};
+        const active = Object.keys(lp).filter(k => lp[k]);
+        const pp = document.getElementById("pill-providers");
+        pp.textContent = active.length ? "LIVE APIs: " + active.join(", ") : "LIVE APIs: 本地参考模式 (配置 .env 即连真模型)";
+        pp.className = active.length ? "pill ok" : "pill";
+      }
+
+      if (ag.ok) {
+        const sel = document.getElementById("v-node");
+        const currentVal = sel.value;
+        sel.innerHTML = '<option value="">自动路由 (NOP-DNS 最优 NOP-Score)</option>';
+        const tbody = document.getElementById("nodes-tbody");
+        tbody.innerHTML = "";
+        ag.data.agents.forEach(a => {
+          const nop = a.extensions.nop;
+          const opt = document.createElement("option");
+          opt.value = a.id;
+          opt.textContent = "指定节点: " + a.id + " (" + a.protocol + ", " + nop.unit_cost + " NC)";
+          sel.appendChild(opt);
+
+          const trEl = document.createElement("tr");
+          trEl.innerHTML =
+            '<td><b>' + escapeHtml(a.name) + '</b><br><span class="mono" style="color:var(--muted);">' + escapeHtml(a.id) + ' · ' + escapeHtml(a.url) + '</span></td>' +
+            '<td><span class="badge proto">' + escapeHtml(a.protocol) + '</span></td>' +
+            '<td class="mono">' + escapeHtml(a.skills.map(s => s.id).join(", ")) + '</td>' +
+            '<td class="mono">' + nop.unit_cost + ' ' + escapeHtml(nop.currency) + '</td>' +
+            '<td class="mono">' + (nop.accuracy_score * 100).toFixed(1) + '%</td>' +
+            '<td class="mono">' + (nop.reliability_score * 100).toFixed(1) + '%</td>' +
+            '<td class="mono">' + nop.avg_latency_ms + ' ms</td>';
+          tbody.appendChild(trEl);
+        });
+        sel.value = currentVal;
+      }
+
+      if (mem.ok) {
+        const list = document.getElementById("mem-list");
+        list.innerHTML = "";
+        mem.data.memories.forEach(m => {
+          const div = document.createElement("div");
+          div.className = "mem-item";
+          div.innerHTML =
+            '<div>' +
+              '<div><span class="badge proto">' + escapeHtml(m.category) + '</span> ' + escapeHtml(m.content) + '</div>' +
+              '<div class="mem-meta">tags: ' + escapeHtml(m.tags.join(", ") || "-") + ' · importance: ' + m.importance + ' · recalled: ' + m.recall_count + ' 次</div>' +
+            '</div>' +
+            '<button class="btn small danger" onclick="deleteMemory(\'' + escapeHtml(m.memory_id) + '\')">删除</button>';
+          list.appendChild(div);
+        });
+      }
+
+      if (led.ok) {
+        const atb = document.getElementById("accounts-tbody");
+        atb.innerHTML = "";
+        led.data.accounts.forEach(a => {
+          const trEl = document.createElement("tr");
+          trEl.innerHTML = '<td class="mono">' + escapeHtml(a.account_id) + '</td><td class="mono"><b>' + Number(a.balance).toFixed(6) + '</b></td><td class="mono">' + escapeHtml(a.currency) + '</td>';
+          atb.appendChild(trEl);
+        });
+
+        const rtb = document.getElementById("receipts-tbody");
+        rtb.innerHTML = "";
+        led.data.recent_receipts.forEach(r => {
+          const cls = r.status === "SETTLED" ? "settled" : "refunded";
+          const trEl = document.createElement("tr");
+          trEl.innerHTML =
+            '<td><span class="badge ' + cls + '">' + escapeHtml(r.status) + '</span></td>' +
+            '<td class="mono">' + escapeHtml(r.frame_id) + '</td>' +
+            '<td class="mono">' + escapeHtml(r.source_agent_id) + ' → ' + escapeHtml(r.target_agent_id) + '</td>' +
+            '<td class="mono">' + Number(r.gross_amount).toFixed(6) + '</td>' +
+            '<td class="mono" style="color:var(--gold);">' + Number(r.protocol_fee).toFixed(6) + '</td>' +
+            '<td class="mono">' + Number(r.net_to_target).toFixed(6) + '</td>' +
+            '<td class="mono">' + escapeHtml(r.payment_rail) + '</td>' +
+            '<td class="mono">' + escapeHtml(String(r.proof_hash).slice(0, 12)) + '...</td>';
+          rtb.appendChild(trEl);
+        });
+      }
+
+      if (tr.ok) {
+        const pre = document.getElementById("traces-pre");
+        pre.textContent = tr.data.traces.slice().reverse().map(e => JSON.stringify(e)).join("\n") || "暂无日志，请先发射一条意图帧。";
+      }
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

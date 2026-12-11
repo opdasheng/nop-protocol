@@ -1,0 +1,18 @@
+# Secrets & environment
+.env
+*.env.local
+
+# Local runtime databases & tracing logs
+data/
+*.db
+*.sqlite
+*.jsonl
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# OS files
+.DS_Store
