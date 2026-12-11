@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nop-protocol-hub",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "NOP_DB",
+      "database_name": "nop-protocol-db",
+      "database_id": "2ba85900-47f5-4a55-95e6-1ef1c25f6624"
+    }
+  ],
+  "routes": [
+    { "pattern": "nop.network", "custom_domain": true },
+    { "pattern": "nopcore.ai", "custom_domain": true }
+  ]
+}

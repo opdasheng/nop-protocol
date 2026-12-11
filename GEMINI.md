@@ -76,13 +76,17 @@
 
 ## 4. 当前进度与核心目标（2025–2027）
 
-- **已完成（V0.2，已跑通 11 组黄金回归测试）**：
-  - 协议内核 `nop_core/`：NOP-IR 意图封装 + AP2 预算签名风控 + A2A/MCP 注册表与 NOP-Score 路由 + SQLite ACID 原子托管与低质自动退款 + 真我跨模型便携记忆芯片（`.nopmem.json` 导出/导入）+ 可插拔真模型适配器（OpenAI 兼容/Claude/Gemini/HTTP A2A）+ Day-1 JSONL 审计日志。
-  - 可视化控制台 `nop_core/web/index.html` 与一键启动 `./start.sh`（默认 `http://127.0.0.1:8787/`，暴露标准 `/.well-known/agent.json` 与 HTTP `402` x402 握手）。
+- **已完成（V0.2 公网已上线 + 12 组黄金回归测试全绿）**：
+  - **公网生产环境已点亮（Cloudflare Workers + APAC D1 SQLite）**：
+    - `https://nop.network` & `https://www.nop.network`（公网 A2A 协议枢纽 + `/.well-known/agent.json` + `/v1/voyage` + HTTP `402` x402 握手）
+    - `https://nopcore.ai` & `https://www.nopcore.ai`（NOP AI Command Center 暗金控制台 + 真我便携记忆芯片）
+    - Cloudflare Account: `739ff1379054645a690b7907f65aaedf` | Worker: `nop-protocol-hub` | D1 DB: `nop-protocol-db` (`2ba85900-47f5-4a55-95e6-1ef1c25f6624`) | AP2 密钥已存 Cloudflare Secrets（绝不入库）。
+  - **既有资产保留**：`wanpisi.com` / `www.wanpisi.com` 保持在 Vercel (`my-wanpisi-home`, GitHub `opdasheng`) 原状未动。
+  - **本地完整代码库**：Python 零依赖内核 `nop_core/` + Cloudflare Worker `cloudflare-worker/` + Apache-2.0 `LICENSE` + GitHub Actions CI + Dockerfile/Render/Fly。
 - **下一步最高优先级（V0.3）**：
-  1. 在本地 `.env` 填入真实大模型 API Key，跑通第一笔真实跨模型对比路由 + 真实外部节点调用。
-  2. 挑选 **1 个能产生真金白银或高频刚需的 0 号业务节点**（如跨境选品比价或 TikTok 钩子评估）接入 NOP，并找到第 1 个真实外部接入节点/用户。
-  3. 持续做减法，守住现金流底线与精力边界。
+  1. 在 GitHub (`opdasheng`) 新建空仓 `nop-protocol` 并推送本仓库代码，开启 GitHub Actions 绿色 CI。
+  2. 为 `nop-protocol-hub` Worker 绑定至少 1 个真实外部大模型 Secret（`OPENAI_API_KEY` / 中转站），让 `https://nop.network` 跑出第一笔真实跨模型对比路由与真实业务交付。
+  3. 挑选 **1 个能产生真金白银或高频刚需的 0 号业务节点**接入，并拿下第 1 个外部真实接入节点。
 
 ---
 
