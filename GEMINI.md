@@ -76,17 +76,21 @@
 
 ## 4. 当前进度与核心目标（2025–2027）
 
-- **已完成（V0.2 公网已上线 + 12 组黄金回归测试全绿）**：
-  - **公网生产环境已点亮（Cloudflare Workers + APAC D1 SQLite）**：
+- **已完成（V0.3 真实多模型公网已上线 + 12 组黄金回归测试全绿）**：
+  - **公网生产环境已点亮（Cloudflare Workers + Workers AI + APAC D1 SQLite）**：
     - `https://nop.network` & `https://www.nop.network`（公网 A2A 协议枢纽 + `/.well-known/agent.json` + `/v1/voyage` + HTTP `402` x402 握手）
-    - `https://nopcore.ai` & `https://www.nopcore.ai`（NOP AI Command Center 暗金控制台 + 真我便携记忆芯片）
+    - `https://nopcore.ai` & `https://www.nopcore.ai`（NOP AI Command Center V0.3 指挥台 + 真我便携记忆芯片）
+    - **已接入 4 大免费边缘真实模型节点**（零外部 Key、零成本）：
+      - `node_content_brain`（Node #0 TikTok 钩子引擎）：`Meta Llama 3.3 70B FP8-Fast`
+      - `node_reasoning_pro`（架构与安全审计）：`Alibaba Qwen 2.5 Coder 32B`
+      - `node_commerce_ucp`（跨境 UCP/ACP 选品采购）：`Mistral Small 3.1 24B`
+      - `node_edge_fast`（多语种极速情报）：`Meta Llama 4 Scout 17B MoE`
+      - `node_flaky_cheap`（低质陷阱对照节点，用于演示托管自动全额退款）
     - Cloudflare Account: `739ff1379054645a690b7907f65aaedf` | Worker: `nop-protocol-hub` | D1 DB: `nop-protocol-db` (`2ba85900-47f5-4a55-95e6-1ef1c25f6624`) | AP2 密钥已存 Cloudflare Secrets（绝不入库）。
   - **既有资产保留**：`wanpisi.com` / `www.wanpisi.com` 保持在 Vercel (`my-wanpisi-home`, GitHub `opdasheng`) 原状未动。
-  - **本地完整代码库**：Python 零依赖内核 `nop_core/` + Cloudflare Worker `cloudflare-worker/` + Apache-2.0 `LICENSE` + GitHub Actions CI + Dockerfile/Render/Fly。
-- **下一步最高优先级（V0.3）**：
-  1. 在 GitHub (`opdasheng`) 新建空仓 `nop-protocol` 并推送本仓库代码，开启 GitHub Actions 绿色 CI。
-  2. 为 `nop-protocol-hub` Worker 绑定至少 1 个真实外部大模型 Secret（`OPENAI_API_KEY` / 中转站），让 `https://nop.network` 跑出第一笔真实跨模型对比路由与真实业务交付。
-  3. 挑选 **1 个能产生真金白银或高频刚需的 0 号业务节点**接入，并拿下第 1 个外部真实接入节点。
+- **下一步最高优先级（V0.4）**：
+  1. 推代码到 GitHub (`opdasheng/nop-protocol`)，点亮公开仓库与 GitHub Actions 绿勾。
+  2. 接入第 1 个真实外部付费/业务调用节点或给 `nop-protocol-hub` 接入真实 `x402` / 法币通道，跑通真实外部用户调用。
 
 ---
 
