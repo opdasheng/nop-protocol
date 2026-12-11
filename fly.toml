@@ -1,0 +1,27 @@
+app = "nop-protocol-hub"
+primary_region = "hkg"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NOP_DATA_DIR = "/data"
+  NOP_PUBLIC_URL = "https://nop.network"
+
+[[mounts]]
+  source = "nop_sqlite_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"

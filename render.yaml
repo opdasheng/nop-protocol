@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: nop-protocol-hub
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: NOP_DATA_DIR
+        value: /tmp/nop-data
+      - key: NOP_PUBLIC_URL
+        value: https://nop.network
+      - key: NOP_MANDATE_SECRET
+        generateValue: true

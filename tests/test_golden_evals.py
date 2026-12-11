@@ -345,6 +345,35 @@ class TestNOPGoldenEvals(unittest.TestCase):
         self.assertIn("ROUTE_DISPATCHED_AND_ESCROW_LOCKED", event_names)
         self.assertIn("SETTLEMENT_SETTLED", event_names)
 
+    def test_12_cloud_cors_robots_and_public_domain_discovery(self) -> None:
+        app = NOPHTTPApp(self.engine)
+
+        # CORS preflight works
+        st_opt, hdr_opt, _ = app.handle("OPTIONS", "/v1/voyage")
+        self.assertEqual(st_opt, 204)
+        self.assertEqual(hdr_opt["Access-Control-Allow-Origin"], "*")
+        self.assertIn("X-PAYMENT", hdr_opt["Access-Control-Allow-Headers"])
+
+        # Public domain behind Cloudflare / Render / Fly advertises https://nop.network cleanly
+        st_card, hdr_card, card = app.handle(
+            "GET",
+            "/.well-known/agent.json",
+            headers={"Host": "nop.network", "X-Forwarded-Proto": "https"},
+        )
+        self.assertEqual(st_card, 200)
+        self.assertEqual(hdr_card["Access-Control-Allow-Origin"], "*")
+        assert isinstance(card, dict)
+        self.assertEqual(card["url"], "https://nop.network")
+        self.assertEqual(
+            card["capabilities"]["voyage"], "https://nop.network/v1/voyage"
+        )
+
+        # robots.txt exposes agent discovery cleanly
+        st_rob, _, rob_txt = app.handle("GET", "/robots.txt")
+        self.assertEqual(st_rob, 200)
+        assert isinstance(rob_txt, str)
+        self.assertIn("/.well-known/agent.json", rob_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

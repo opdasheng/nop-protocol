@@ -1,4 +1,4 @@
-"""Zero-dependency HTTP server & Command Center host for NOP Protocol V0.2."""
+"""Zero-dependency HTTP server & Command Center host for NOP Protocol V0.2 (Cloud-Ready)."""
 
 from __future__ import annotations
 
@@ -33,8 +33,24 @@ def _parse_mandate(raw: Optional[Dict[str, Any]]) -> Optional[SpendingMandate]:
     )
 
 
+def resolve_public_base_url(
+    headers: Dict[str, str], fallback_base_url: str
+) -> str:
+    """Determine public HTTPS URL for /.well-known/agent.json behind proxies (Cloudflare/Render/Fly)."""
+    configured = os.environ.get("NOP_PUBLIC_URL", "").strip().rstrip("/")
+    if configured:
+        return configured
+    host = headers.get("host", "").strip()
+    if host:
+        proto = headers.get("x-forwarded-proto", "").strip()
+        if not proto:
+            proto = "http" if host.startswith(("127.0.0.1", "localhost")) else "https"
+        return f"{proto}://{host}"
+    return fallback_base_url.rstrip("/")
+
+
 class NOPHTTPApp:
-    """Transport-agnostic HTTP router for NOP V0.2 (API + Command Center UI)."""
+    """Transport-agnostic HTTP router for NOP V0.2 (API + Command Center UI + CORS)."""
 
     def __init__(self, engine: NOPEngine) -> None:
         self.engine = engine
@@ -59,21 +75,34 @@ class NOPHTTPApp:
         qs = parse_qs(parsed.query)
         hdrs = {k.lower(): v for k, v in (headers or {}).items()}
         payload = body or {}
+        public_base = resolve_public_base_url(hdrs, base_url)
         resp_headers: Dict[str, str] = {
             "X-NOP-Protocol": PROTOCOL_ID,
             "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, X-PAYMENT, X-NOP-Protocol",
+            "Access-Control-Expose-Headers": "X-PAYMENT-REQUIRED, X-NOP-Protocol",
         }
+
+        if method.upper() == "OPTIONS":
+            return 204, resp_headers, ""
 
         if method.upper() == "GET":
             if path in ("/", "/index.html"):
                 resp_headers["Content-Type"] = "text/html; charset=utf-8"
                 return 200, resp_headers, self._load_ui_html()
+            if path == "/robots.txt":
+                resp_headers["Content-Type"] = "text/plain; charset=utf-8"
+                return 200, resp_headers, "User-agent: *\nAllow: /\nAllow: /.well-known/agent.json\n"
             if path == "/.well-known/agent.json":
-                return 200, resp_headers, self.engine.well_known_agent_card(base_url)
+                return 200, resp_headers, self.engine.well_known_agent_card(public_base)
             if path == "/health":
-                return 200, resp_headers, {"status": "AWAKEN", "protocol_id": PROTOCOL_ID}
+                return 200, resp_headers, {"status": "AWAKEN", "protocol_id": PROTOCOL_ID, "public_url": public_base}
             if path == "/v1/status":
-                return 200, resp_headers, self.engine.system_status()
+                status = self.engine.system_status()
+                status["public_url"] = public_base
+                return 200, resp_headers, status
             if path == "/v1/agents":
                 cards = [c.to_a2a_well_known() for c in self.engine.registry.list_all()]
                 return 200, resp_headers, {"agents": cards, "count": len(cards)}
@@ -227,7 +256,6 @@ class NOPHTTPApp:
                         parsed_payment = json.loads(x_payment)
                         value_attached = float(parsed_payment.get("amount", 0.01))
 
-                    # Optional convenience: if UI passes mandate_max_amount directly, sign an AP2 mandate on the fly
                     mandate = _parse_mandate(payload.get("mandate"))
                     if mandate is None and payload.get("mandate_max_amount") is not None:
                         mandate = self.engine.issue_mandate(
@@ -285,7 +313,8 @@ def create_server(
             for k, v in headers.items():
                 self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(body)
+            if body:
+                self.wfile.write(body)
 
         def _read_json(self) -> Dict[str, Any]:
             length = int(self.headers.get("Content-Length", "0"))
@@ -295,6 +324,13 @@ def create_server(
         def log_message(self, format: str, *args: Any) -> None:
             if os.environ.get("NOP_HTTP_VERBOSE") == "1":
                 super().log_message(format, *args)
+
+        def do_OPTIONS(self) -> None:
+            base_url = f"http://{self.server.server_address[0]}:{self.server.server_address[1]}"
+            status, headers, payload = app.handle(
+                "OPTIONS", self.path, dict(self.headers.items()), None, base_url
+            )
+            self._send(status, headers, payload)
 
         def do_GET(self) -> None:
             base_url = f"http://{self.server.server_address[0]}:{self.server.server_address[1]}"
@@ -326,13 +362,16 @@ def create_server(
 
 
 def main() -> None:
-    host = os.environ.get("NOP_HOST", "127.0.0.1")
-    port = int(os.environ.get("NOP_PORT", "8787"))
+    cloud_port = os.environ.get("PORT", "").strip()
+    default_host = "0.0.0.0" if cloud_port else "127.0.0.1"
+    host = os.environ.get("NOP_HOST", default_host)
+    port = int(cloud_port or os.environ.get("NOP_PORT", "8787"))
     data_dir = os.environ.get("NOP_DATA_DIR", "./data")
     engine = NOPEngine(data_dir=data_dir)
     server = create_server(engine, host=host, port=port)
-    print(f"[NOP-0x00] AWAKEN — Command Center: http://{host}:{port}/")
-    print(f"[NOP-0x00] Standard A2A Agent Card: http://{host}:{port}/.well-known/agent.json")
+    public = os.environ.get("NOP_PUBLIC_URL") or f"http://{host}:{port}"
+    print(f"[NOP-0x00] AWAKEN — Command Center: {public}/")
+    print(f"[NOP-0x00] Standard A2A Agent Card: {public}/.well-known/agent.json")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
