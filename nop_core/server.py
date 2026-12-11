@@ -89,6 +89,20 @@ class NOPHTTPApp:
             return 204, resp_headers, ""
 
         if method.upper() == "GET":
+            if path == "/mcp":
+                return 200, resp_headers, {
+                    "protocol": "model-context-protocol",
+                    "transport": "streamable-http",
+                    "endpoint": f"{public_base}/mcp",
+                    "tools": [
+                        {"name": "nop_route_and_execute", "description": "Route intent across A2A/MCP/LLM nodes with escrow settlement"},
+                        {"name": "nop_tiktok_hook_engine", "description": "NOP Node #0 viral hook generator"},
+                        {"name": "nop_list_nodes", "description": "List registered nodes & live NOP-Score telemetry"},
+                        {"name": "nop_memory_recall", "description": "Recall portable ZHENWO memory chip entries"},
+                        {"name": "nop_memory_save", "description": "Save new entry into portable ZHENWO memory chip"},
+                        {"name": "nop_ledger_status", "description": "Inspect SQLite ACID balances and receipts"},
+                    ],
+                }
             if path in ("/", "/index.html"):
                 resp_headers["Content-Type"] = "text/html; charset=utf-8"
                 return 200, resp_headers, self._load_ui_html()
@@ -121,6 +135,80 @@ class NOPHTTPApp:
 
         if method.upper() == "POST":
             try:
+                if path == "/mcp":
+                    rpc_id = payload.get("id")
+                    rpc_method = payload.get("method", "")
+                    rpc_params = payload.get("params") or {}
+                    if rpc_method == "initialize":
+                        return 200, resp_headers, {
+                            "jsonrpc": "2.0",
+                            "id": rpc_id,
+                            "result": {
+                                "protocolVersion": "2025-03-26",
+                                "capabilities": {"tools": {"listChanged": False}},
+                                "serverInfo": {"name": "nop-protocol-mcp", "version": "0.4.0"},
+                            },
+                        }
+                    if rpc_method in ("notifications/initialized", "ping"):
+                        return 200, resp_headers, {"jsonrpc": "2.0", "id": rpc_id, "result": {}}
+                    if rpc_method == "tools/list":
+                        _, _, info = self.handle("GET", "/mcp", headers, None, base_url)
+                        assert isinstance(info, dict)
+                        return 200, resp_headers, {
+                            "jsonrpc": "2.0",
+                            "id": rpc_id,
+                            "result": {"tools": info["tools"]},
+                        }
+                    if rpc_method == "tools/call":
+                        tname = rpc_params.get("name", "")
+                        targs = rpc_params.get("arguments") or {}
+                        if tname == "nop_list_nodes":
+                            out_obj: Any = {
+                                "count": len(self.engine.registry.list_all()),
+                                "nodes": [c.to_a2a_well_known() for c in self.engine.registry.list_all()],
+                            }
+                        elif tname == "nop_ledger_status":
+                            out_obj = self.engine.ledger.snapshot()
+                        elif tname == "nop_memory_recall":
+                            out_obj = {
+                                "memories": self.engine.memory.recall(
+                                    owner_id=targs.get("owner_id", DEFAULT_CALLER_ID),
+                                    query=str(targs.get("query", "")),
+                                    top_k=5,
+                                )
+                            }
+                        elif tname == "nop_memory_save":
+                            out_obj = self.engine.memory.add(
+                                owner_id=targs.get("owner_id", DEFAULT_CALLER_ID),
+                                content=str(targs.get("content", "")),
+                                category=targs.get("category", "preference"),
+                                tags=targs.get("tags", []),
+                            )
+                        elif tname in ("nop_route_and_execute", "nop_tiktok_hook_engine"):
+                            raw_q = (
+                                str(targs.get("raw_input", ""))
+                                if tname == "nop_route_and_execute"
+                                else f"生成 TikTok 爆款钩子：{targs.get('product_and_market', '')}"
+                            )
+                            budget = float(targs.get("budget_nc", 0.02))
+                            mandate = self.engine.issue_mandate("human_qisheng", DEFAULT_CALLER_ID, max(budget, 0.05))
+                            out_obj = self.engine.run_voyage(
+                                raw_input=raw_q,
+                                source_agent_id=DEFAULT_CALLER_ID,
+                                value_attached=budget,
+                                mandate=mandate,
+                                preferred_agent_id="node_content_brain" if tname == "nop_tiktok_hook_engine" else targs.get("preferred_agent_id"),
+                                use_memory=True,
+                            )
+                        else:
+                            return 400, resp_headers, {"jsonrpc": "2.0", "id": rpc_id, "error": {"code": -32601, "message": f"Unknown MCP tool: {tname}"}}
+                        return 200, resp_headers, {
+                            "jsonrpc": "2.0",
+                            "id": rpc_id,
+                            "result": {"content": [{"type": "text", "text": json.dumps(out_obj, ensure_ascii=False, indent=2)}]},
+                        }
+                    return 400, resp_headers, {"jsonrpc": "2.0", "id": rpc_id, "error": {"code": -32601, "message": f"Unsupported MCP method: {rpc_method}"}}
+
                 if path == "/v1/agents/register":
                     card = AgentCard(
                         agent_id=payload["agent_id"],

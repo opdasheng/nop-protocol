@@ -374,6 +374,49 @@ class TestNOPGoldenEvals(unittest.TestCase):
         assert isinstance(rob_txt, str)
         self.assertIn("/.well-known/agent.json", rob_txt)
 
+    def test_13_mcp_jsonrpc_server_and_tools(self) -> None:
+        app = NOPHTTPApp(self.engine)
+
+        # Initialize handshake
+        st_i, _, init_res = app.handle(
+            "POST", "/mcp", body={"jsonrpc": "2.0", "id": 1, "method": "initialize"}
+        )
+        self.assertEqual(st_i, 200)
+        assert isinstance(init_res, dict)
+        self.assertEqual(init_res["result"]["serverInfo"]["name"], "nop-protocol-mcp")
+
+        # tools/list returns 6 NOP tools
+        st_l, _, list_res = app.handle(
+            "POST", "/mcp", body={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+        )
+        self.assertEqual(st_l, 200)
+        assert isinstance(list_res, dict)
+        names = [t["name"] for t in list_res["result"]["tools"]]
+        self.assertEqual(len(names), 6)
+        self.assertIn("nop_route_and_execute", names)
+        self.assertIn("nop_tiktok_hook_engine", names)
+        self.assertIn("nop_memory_recall", names)
+
+        # tools/call invokes nop_tiktok_hook_engine end-to-end with escrow settlement
+        st_c, _, call_res = app.handle(
+            "POST",
+            "/mcp",
+            body={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "nop_tiktok_hook_engine",
+                    "arguments": {"product_and_market": "Saudi portable fan"},
+                },
+            },
+        )
+        self.assertEqual(st_c, 200)
+        assert isinstance(call_res, dict)
+        inner = json.loads(call_res["result"]["content"][0]["text"])
+        self.assertEqual(inner["frame"]["settlement_receipt"]["status"], "SETTLED")
+        self.assertEqual(inner["routing"]["selected_agent_id"], "node_content_brain")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

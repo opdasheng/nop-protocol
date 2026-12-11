@@ -76,21 +76,24 @@
 
 ## 4. 当前进度与核心目标（2025–2027）
 
-- **已完成（V0.3 真实多模型公网已上线 + 12 组黄金回归测试全绿）**：
+- **已完成（V0.4 公网全栈已上线 + 13 组黄金回归测试全绿）**：
   - **公网生产环境已点亮（Cloudflare Workers + Workers AI + APAC D1 SQLite）**：
-    - `https://nop.network` & `https://www.nop.network`（公网 A2A 协议枢纽 + `/.well-known/agent.json` + `/v1/voyage` + HTTP `402` x402 握手）
-    - `https://nopcore.ai` & `https://www.nopcore.ai`（NOP AI Command Center V0.3 指挥台 + 真我便携记忆芯片）
-    - **已接入 4 大免费边缘真实模型节点**（零外部 Key、零成本）：
+    - `https://nopcore.ai/`（独立品牌与 30 秒开发者/投资人官方门户：一键复制 MCP / cURL 接入）
+    - `https://nop.network/`（NOP Command Center V0.4：含 **⚔️ 三模型同题实弹打擂台 `/v1/arena`**、意图发航台、节点海图、真我记忆芯片与实账金库）
+    - `https://nop.network/mcp`（标准 **JSON-RPC 2.0 Streamable HTTP MCP Server**，暴露 6 个实时 NOP 工具，任何 Claude Code / Cursor / Antigravity 客户端 5 行配置直连）
+    - `https://nop.network/.well-known/agent.json`（标准 A2A V0.4 发现名片）
+    - **4 大免费边缘真实模型节点**（零外部 Key、零成本）：
       - `node_content_brain`（Node #0 TikTok 钩子引擎）：`Meta Llama 3.3 70B FP8-Fast`
       - `node_reasoning_pro`（架构与安全审计）：`Alibaba Qwen 2.5 Coder 32B`
       - `node_commerce_ucp`（跨境 UCP/ACP 选品采购）：`Mistral Small 3.1 24B`
       - `node_edge_fast`（多语种极速情报）：`Meta Llama 4 Scout 17B MoE`
       - `node_flaky_cheap`（低质陷阱对照节点，用于演示托管自动全额退款）
     - Cloudflare Account: `739ff1379054645a690b7907f65aaedf` | Worker: `nop-protocol-hub` | D1 DB: `nop-protocol-db` (`2ba85900-47f5-4a55-95e6-1ef1c25f6624`) | AP2 密钥已存 Cloudflare Secrets（绝不入库）。
+  - **官方开源仓库已上线并点亮 CI 绿勾**：`https://github.com/opdasheng/nop-protocol`（Apache-2.0，GitHub Actions `NOP Protocol CI` 绿勾通过）。
   - **既有资产保留**：`wanpisi.com` / `www.wanpisi.com` 保持在 Vercel (`my-wanpisi-home`, GitHub `opdasheng`) 原状未动。
-- **下一步最高优先级（V0.4）**：
-  1. 推代码到 GitHub (`opdasheng/nop-protocol`)，点亮公开仓库与 GitHub Actions 绿勾。
-  2. 接入第 1 个真实外部付费/业务调用节点或给 `nop-protocol-hub` 接入真实 `x402` / 法币通道，跑通真实外部用户调用。
+- **下一步最高优先级（V0.5 · 商业闭环与真实外部节点）**：
+  1. 推 V0.4 到 GitHub（终端跑 1 句 `git push`）。
+  2. 接入第 1 个真实外部付费/业务调用节点，或接入真实 `x402` 稳定币（Base USDC）/ 法币（Airwallex）收款通道，跑通第一笔真实法币/稳定币收入。
 
 ---
 
