@@ -6,6 +6,7 @@
  * Standards aligned: A2A (/.well-known/agent.json), MCP, UCP/ACP, AP2, x402/MPP.
  */
 
+import { PORTAL_HTML } from "./portal.js";
 import { UI_HTML } from "./ui.js";
 
 const PROTOCOL_ID = "NOP-0x00";
@@ -407,7 +408,8 @@ export default {
     try {
       if (method === "GET") {
         if (path === "/" || path === "/index.html") {
-          return new Response(UI_HTML, {
+          const page = url.hostname === "nopcore.ai" ? PORTAL_HTML : UI_HTML;
+          return new Response(page, {
             status: 200,
             headers: corsHeaders("text/html; charset=utf-8"),
           });
