@@ -1,4 +1,52 @@
-# NOP Protocol V0.2 (`NOP-0x00`)
+# NOP Protocol (`NOP-0x00`)
+
+**A neutral intent-routing and settlement layer for AI agents.**
+Apache-2.0 · Maintained by NOP AI LIMITED
+
+As AI agents multiply, every framework is inventing its own way for agents
+to find each other, route tasks, carry memory, and pay each other. A2A, MCP,
+AP2 and x402 are emerging as the shared standards. NOP Protocol is a
+model-agnostic reference implementation that sits on top of those standards
+instead of competing with them:
+
+- **Neutral multi-model routing** — NOP-Score (accuracy / speed / cost)
+  dispatch with adapters for OpenAI, Anthropic, Gemini and external A2A nodes
+- **MCP + A2A surfaces** — Streamable HTTP MCP server (`/mcp`) and a standard
+  A2A agent card (`/.well-known/agent.json`)
+- **AP2 budget firewall** — spending-mandate signature, expiry and
+  budget-limit checks before any agent payment
+- **Verifiable escrow settlement** — execution proofs, release on success,
+  automatic refund on failure
+- **ZHENWO memory chip** — portable cross-model memory, export/import as
+  `.nopmem.json`
+
+## Quick start
+
+```bash
+git clone https://github.com/opdasheng/nop-protocol.git
+cd nop-protocol
+./start.sh   # zero external dependencies, Python 3.9+
+```
+
+Console: `http://127.0.0.1:8787/` · Agent card:
+`http://127.0.0.1:8787/.well-known/agent.json`
+
+To connect a real model, copy `.env.example` to `.env` and add one API key
+(for example `OPENAI_API_KEY`). The `.env` file is git-ignored and never
+enters the repository.
+
+Run the demo and tests:
+
+```bash
+python3 demo.py
+python3 -m unittest discover -s tests -v
+```
+
+---
+
+## 中文文档
+
+### NOP Protocol V0.2 (`NOP-0x00`)
 
 **丸霹斯（香港）科技有限公司 / NOP AI LIMITED**
 
@@ -9,7 +57,8 @@
 ## 一键启动可视化控制台（零外部依赖，Mac 自带 Python 3.9+ 即跑）
 
 ```bash
-cd /Users/adasheng/.gemini/antigravity/scratch/nop-ai
+git clone https://github.com/opdasheng/nop-protocol.git
+cd nop-protocol
 ./start.sh
 ```
 
